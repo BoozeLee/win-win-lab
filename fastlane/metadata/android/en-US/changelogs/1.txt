@@ -1,0 +1,1 @@
+First release: outcome map, truth test, hard-times ladder, Win-Win Format with an offline coach, talk script and AI prompt templates.

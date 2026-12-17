@@ -1,0 +1,25 @@
+# Draft for the F-Droid merge request: copy to metadata/ in https://gitlab.com/fdroid/fdroiddata
+Categories:
+  - Science & Education
+License: AGPL-3.0-or-later
+AuthorName: Harry (BoozeLee)
+SourceCode: https://github.com/BoozeLee/win-win-lab
+IssueTracker: https://github.com/BoozeLee/win-win-lab/issues
+
+AutoName: Win-win lab
+
+RepoType: git
+Repo: https://github.com/BoozeLee/win-win-lab.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    commit: v1.0.0
+    subdir: android/app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1

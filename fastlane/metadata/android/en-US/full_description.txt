@@ -1,0 +1,12 @@
+<p>Win-win lab helps you find agreements where both sides really come out ahead, also when things are hard: a conflict at home, a late order, an angry client, a tired team.</p>
+<p><b>What's inside</b></p>
+<ul>
+<li><b>Outcome map:</b> win-win, win-lose, lose-win, lose-lose and why "splitting the difference" is not a win-win.</li>
+<li><b>Truth test:</b> seven checks a real win-win must pass.</li>
+<li><b>Hard-times ladder:</b> eight steps from "stabilise first" to "lock it in", plus what to do when no win-win exists.</li>
+<li><b>Win-Win Format:</b> write down both sides' positions, interests, walk-aways and what each could give cheaply.</li>
+<li><b>Instant coach:</b> turns your format into trades, options, warnings, questions to ask and your first words. It runs on your phone.</li>
+<li><b>Talk script and AI prompts:</b> a six-move conversation script and ready-made prompts to copy into an AI chat of your choice.</li>
+</ul>
+<p><b>Private by design:</b> the app has no internet permission, no ads, no tracking and no account. What you type stays on your phone.</p>
+<p>The coach uses simple rules, not AI, so treat its suggestions as prompts to think, not advice.</p>
