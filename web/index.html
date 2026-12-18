@@ -466,6 +466,56 @@ finally{ask.disabled=false;coachBtn.disabled=false}});
 }
 
 </script>
+<script>
+(function(){
+const STORAGE_KEY='ww-supporter';
+const USER_ID_KEY='ww-user-id';
+let supporterCache=null;
+let supporterCacheTime=0;
+
+function getUserId(){
+ let id=localStorage.getItem(USER_ID_KEY);
+ if(!id){id='u'+Math.random().toString(36).slice(2);localStorage.setItem(USER_ID_KEY,id);}
+ return id;
+}
+
+async function checkSupporterStatus(){
+ const now=Date.now();
+ if(supporterCache&&now-supporterCacheTime<300000)return supporterCache;
+ try{
+  const res=await fetch('/api/supporter/status?user_id='+encodeURIComponent(getUserId()),{cache:'no-store'});
+  if(res.ok){supporterCache=await res.json();supporterCacheTime=now;return supporterCache;}
+ }catch(e){}
+ return null;
+}
+
+function hasPerk(supporter,perk){return supporter&&supporter.perks&&supporter.perks.includes(perk)&&supporter.is_active;}
+
+(async()=>{
+ const supporter=await checkSupporterStatus();
+ if(supporter&&supporter.is_active){
+  const badge=document.createElement('div');
+  badge.style.cssText='margin-top:12px;padding:10px 16px;border-radius:10px;background:var(--wwbg);border:1px solid var(--ww);font-size:13.5px;display:flex;align-items:center;gap:10px;flex-wrap:wrap';
+  badge.innerHTML=`<span style="color:var(--ww);font-weight:600">Supporter: ${supporter.tier}</span><span class="mut small">${supporter.perks.join(', ')}</span>`;
+  const resultWrap=$('#result-wrap');
+  if(resultWrap)resultWrap.parentNode.insertBefore(badge,resultWrap);
+ }
+
+ const askBtn=$('#ask');
+ if(askBtn){
+  askBtn.addEventListener('click',async(e)=>{
+   const s=await checkSupporterStatus();
+   if(!hasPerk(s,'advanced-coach')){
+    e.preventDefault();e.stopImmediatePropagation();
+    st.textContent='Advanced coach requires Supporter tier or higher. Support us on Ko-fi or GitHub Sponsors.';
+    setTimeout(()=>st.textContent='',3000);
+    return false;
+   }
+  },{capture:true});
+ }
+})();
+})();
+</script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{})}catch(e){}</script>
 </body>
 </html>

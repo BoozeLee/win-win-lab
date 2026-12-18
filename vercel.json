@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "web/api/kofi/webhook.ts", "use": "@vercel/edge" },
+    { "src": "web/api/cron/kofi-worker.ts", "use": "@vercel/edge" },
+    { "src": "web/api/cron/sync.ts", "use": "@vercel/edge" },
+    { "src": "web/api/supporter/status.ts", "use": "@vercel/edge" }
+  ],
+  "routes": [
+    { "src": "/api/kofi/webhook", "dest": "web/api/kofi/webhook.ts", "methods": ["POST"] },
+    { "src": "/api/cron/kofi-worker", "dest": "web/api/cron/kofi-worker.ts", "methods": ["POST"] },
+    { "src": "/api/cron/sync", "dest": "web/api/cron/sync.ts", "methods": ["POST"] },
+    { "src": "/api/supporter/status", "dest": "web/api/supporter/status.ts", "methods": ["GET"] },
+    { "src": "/(.*)", "dest": "web/index.html" }
+  ],
+  "crons": [
+    { "path": "/api/cron/kofi-worker", "schedule": "*/5 * * * *" },
+    { "path": "/api/cron/sync", "schedule": "0 3 * * *" }
+  ]
+}
