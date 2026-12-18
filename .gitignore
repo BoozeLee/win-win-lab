@@ -7,3 +7,7 @@ local.properties
 *.iml
 __pycache__/
 .vercel/
+.vercel
+.env*
+scripts/secrets/*.gpg
+scripts/secrets/.gnupg/
