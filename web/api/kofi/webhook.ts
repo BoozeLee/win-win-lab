@@ -1,22 +1,37 @@
+import { createClient } from '@supabase/supabase-js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { Redis } from '@upstash/redis';
 
+const SUPABASE_URL = process.env.SUPABASE_URL!;
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 const KOFI_WEBHOOK_SECRET = process.env.KOFI_WEBHOOK_SECRET!;
-const UPSTASH_REDIS_REST_URL = process.env.UPSTASH_REDIS_REST_URL!;
-const UPSTASH_REDIS_REST_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN!;
 
-const redis = new Redis({
-  url: UPSTASH_REDIS_REST_URL,
-  token: UPSTASH_REDIS_REST_TOKEN,
-});
+const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 function verifySignature(payload: string, signature: string): boolean {
   if (!signature) return false;
   const expected = createHmac('sha256', KOFI_WEBHOOK_SECRET).update(payload).digest('hex');
-  const sigBuffer = Buffer.from(signature, 'hex');
-  const expectedBuffer = Buffer.from(expected, 'hex');
-  if (sigBuffer.length !== expectedBuffer.length) return false;
-  return timingSafeEqual(sigBuffer, expectedBuffer);
+  const sigBuf = Buffer.from(signature, 'hex');
+  const expBuf = Buffer.from(expected, 'hex');
+  if (sigBuf.length !== expBuf.length) return false;
+  return timingSafeEqual(sigBuf, expBuf);
+}
+
+function mapTier(eventType: string, payload: any): { tierName: string; monthlyPriceCents: number; expiresAt: string | null } {
+  const priceCents = Number(payload.amount_cents || 0);
+  switch (eventType) {
+    case 'donation':
+      return { tierName: 'One-time', monthlyPriceCents: priceCents, expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() };
+    case 'subscription_created':
+      return { tierName: payload.tier_name || 'Supporter', monthlyPriceCents: priceCents, expiresAt: null };
+    case 'subscription_renewed':
+      return { tierName: payload.tier_name || 'Supporter', monthlyPriceCents: priceCents, expiresAt: null };
+    case 'tier_changed':
+      return { tierName: payload.new_tier_name || payload.tier_name || 'Supporter', monthlyPriceCents: Number(payload.new_amount_cents || priceCents), expiresAt: null };
+    case 'subscription_cancelled':
+      return { tierName: payload.tier_name || 'Supporter', monthlyPriceCents: priceCents, expiresAt: new Date().toISOString() };
+    default:
+      return { tierName: 'Unknown', monthlyPriceCents: 0, expiresAt: null };
+  }
 }
 
 export const config = {
@@ -50,21 +65,24 @@ export default async function handler(req: Request): Promise<Response> {
     return new Response(JSON.stringify({ error: 'Missing event type or idempotency key' }), { status: 400, headers: { 'content-type': 'application/json' } });
   }
 
-  const queueKey = `kofi:webhook:processed:${idempotencyKey}`;
-  const alreadyProcessed = await redis.get(queueKey);
-  if (alreadyProcessed) {
-    return new Response(JSON.stringify({ status: 'duplicate', idempotencyKey }), { status: 200, headers: { 'content-type': 'application/json' } });
+  const kofiUserId = String(body.from_name || body.email || body.customer_id || body.user_id || idempotencyKey);
+  const { tierName, monthlyPriceCents, expiresAt } = mapTier(eventType, body);
+
+  const { error } = await supabase.from('kofi_supporters').upsert(
+    {
+      kofi_user_id: kofiUserId,
+      tier_name: tierName,
+      tier_monthly_price_cents: monthlyPriceCents,
+      expires_at: expiresAt,
+      last_sync: new Date().toISOString(),
+      raw_webhook_json: body,
+    },
+    { onConflict: 'kofi_user_id' },
+  );
+
+  if (error) {
+    return new Response(JSON.stringify({ error: 'Database error', detail: error.message }), { status: 500, headers: { 'content-type': 'application/json' } });
   }
 
-  const queueEntry = {
-    idempotencyKey,
-    eventType,
-    payload: body,
-    receivedAt: new Date().toISOString(),
-  };
-
-  await redis.rpush('kofi:webhook:queue', JSON.stringify(queueEntry));
-  await redis.set(queueKey, '1', { ex: 86400 * 7 }); // dedup for 7 days
-
-  return new Response(JSON.stringify({ status: 'queued', idempotencyKey, eventType }), { status: 200, headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ status: 'processed', idempotencyKey, eventType, tier: tierName }), { status: 200, headers: { 'content-type': 'application/json' } });
 }
